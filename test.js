@@ -51,7 +51,9 @@ test('reject changed base before any writes',async()=>{
 });
 test('report branch if PR fails',async()=>{
   const {backend}=fixture({fail:'/pulls'});
-  await assert.rejects(backend.publish({...await backend.snapshot(repo,path),after}),/Branch lamacode/);
+  const r=await backend.publish({...await backend.snapshot(repo,path),after});
+  assert.ok(r.manual);
+  assert.match(r.url,/compare\/main\.\.\.lamacode/);
 });
 test('review is single use and client cannot replace approved content',async t=>{
   const {backend,calls}=fixture();

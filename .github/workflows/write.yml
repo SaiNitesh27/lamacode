@@ -1,0 +1,84 @@
+name: Write code
+on:
+  push:
+    branches: [main]
+    paths: [.github/first-run.txt]
+  workflow_dispatch:
+    inputs:
+      path:
+        description: Source path in this repository
+        required: true
+        type: string
+      instruction:
+        description: Describe the edit. Never enter secrets.
+        required: true
+        type: string
+      publish:
+        description: Commit the generated file to a new branch and request a draft PR
+        type: boolean
+        default: false
+permissions: {}
+env:
+  TARGET: ${{ inputs.path || 'tools/utf8Bytes.js' }}
+jobs:
+  generate:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    outputs:
+      digest: ${{ steps.generate.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Start Ollama on this runner
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p "$RUNNER_TEMP/ollama"
+          curl --retry 3 -fsSL https://ollama.com/download/ollama-linux-amd64.tar.zst | tar --zstd -x -C "$RUNNER_TEMP/ollama"
+          export PATH="$RUNNER_TEMP/ollama/bin:$PATH"
+          ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          curl --retry 10 --retry-connrefused -fsS http://127.0.0.1:11434/api/version
+          ollama pull qwen2.5-coder:1.5b
+      - name: Generate and validate
+        id: generate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OLLAMA_MODEL: qwen2.5-coder:1.5b
+          INSTRUCTION: ${{ inputs.instruction || 'Write a Node.js ES module exporting a named function utf8Bytes(text) that returns Buffer.byteLength(text, "utf8"). Include a short JSDoc comment. Only this function, no usage examples.' }}
+        run: node action.js generate
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proposal
+          path: ${{ runner.temp }}/proposal.txt
+          retention-days: 3
+  publish:
+    if: github.event_name == 'push' || inputs.publish
+    needs: generate
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: proposal
+          path: ${{ runner.temp }}
+      - name: Publish verified artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED: ${{ needs.generate.outputs.digest }}
+        run: node action.js publish

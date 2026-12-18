@@ -1,11 +1,5 @@
 const el = id => document.getElementById(id);
-const example = {
-  repo:'demo/signal-lab', path:'src/average.js', branch:'main',
-  task:'Handle an empty array and reject non-finite readings before computing the mean.',
-  before:'export function average(values) {\n  const sum = values.reduce((a, b) => a + b, 0);\n  return sum / values.length;\n}\n',
-  after:'export function average(values) {\n  if (values.length === 0) return null;\n\n  if (!values.every(Number.isFinite)) {\n    throw new TypeError("Invalid reading");\n  }\n\n  const sum = values.reduce((a, b) => a + b, 0);\n  return sum / values.length;\n}\n'
-};
-let live=false, draft, full=false, config={};
+let draft, full=false;
 const fields=['repo','path','task'];
 
 function render() {
@@ -14,7 +8,7 @@ function render() {
   el('view').disabled=!draft;
   el('view').textContent=full?'Show changes':'Full file';
   el('file').textContent=draft?.path||'Review';
-  el('base').textContent=draft?draft.repo+' / '+draft.branch+' · '+(draft.sha?.slice(0,8)||'sample'):'No file selected';
+  el('base').textContent=draft?draft.repo+' / '+draft.branch+' · '+(draft.sha.slice(0,8)):'No file selected';
   el('count').textContent='';
   const box=el('diff');
   box.replaceChildren();
@@ -37,23 +31,8 @@ function render() {
   if(!full) for(let i=start;i<a.length-end;i++) row(a[i],i+1,'del');
   for(let i=start;i<b.length;i++) row(b[i],i+1,!full&&i<b.length-end?'add':'');
 }
-function mode(value){
-  live=value;
-  full=false;
-  draft=live?null:example;
-  fields.forEach(k=>{el(k).value=live?'':example[k];el(k).readOnly=!live;});
-  el('demo').setAttribute('aria-pressed',!live);
-  el('live').setAttribute('aria-pressed',live);
-  el('note').textContent=!live?'Fixed example. No account or model required.':
-    !config.github||config.model==='Offline'?'Set GH_TOKEN and a model in your terminal. See README for setup.':
-    'Preview sends this instruction, path and selected file to '+config.model+'. Use only code you can share. Never include secrets.';
-  el('generate').disabled=live&&(!config.github||config.model==='Offline');
-  el('generate').textContent=live?'Generate preview':'Replay example';
-  el('status').textContent=live?'Review changes before creating a branch.':'Offline demo · GitHub writes disabled';
-  render();
-}
 function busy(on){
-  for(const key of [...fields,'demo','live','generate','publish']) el(key).disabled=on;
+  for(const key of [...fields,'generate','publish']) el(key).disabled=on;
   if(!on) el('publish').disabled=!draft?.id;
 }
 async function post(route,body){
@@ -62,13 +41,12 @@ async function post(route,body){
   if(!r.ok) throw Error(data.error);
   return data;
 }
-el('live').onclick=()=>mode(true);
-el('demo').onclick=()=>mode(false);
+
 el('view').onclick=()=>{full=!full;render();};
 el('form').oninput=()=>{draft=null;render();el('status').textContent='Generate a new preview.';};
 el('form').onsubmit=async e=>{
   e.preventDefault();
-  if(!live) return mode(false);
+
   draft=null;full=false;render();busy(true);
   el('status').textContent='Reading the selected file and generating changes…';
   try{
@@ -84,14 +62,19 @@ el('publish').onclick=async()=>{
   try{
     const result=await post('publish',{id:draft.id});
     draft.published=true; el('link').href=result.url;
+    el('link').textContent=result.manual?'Check PRs or open comparison ↗':'View draft PR ↗';
     el('link').hidden=false;
-    el('status').textContent='Created '+result.head;
+    el('status').textContent=(result.manual?'PR unconfirmed. Branch created · ':'Created ')+result.head;
   }catch(err){el('status').textContent=err.message+' Check GitHub before retrying.';}
   finally{delete draft.id;busy(false);}
 };
-mode(false);
+render();
 fetch('/config').then(r=>r.json()).then(c=>{
-  config=c;
+  const ready=c.github && c.model!=='Offline';
   el('provider').textContent=c.model+' · GitHub '+(c.github?'configured':'unconfigured');
-  if(live) mode(true);
+  el('generate').disabled=!ready;
+  el('note').textContent=ready
+    ? 'Preview sends your instruction, path and selected file to '+c.model+'. Never include secrets.'
+    : 'For local editing, configure GH_TOKEN and Ollama or OpenAI, then restart. You can also run directly on GitHub using the link above.';
+  el('status').textContent=ready?'Enter a file path and instruction to begin.':'Waiting for local configuration.';
 }).catch(()=>el('provider').textContent='Server unavailable');

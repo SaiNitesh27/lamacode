@@ -1,13 +1,13 @@
 import {randomUUID} from 'node:crypto';
 
 export function validate(repo, path) {
-  if (!/^[\w-]+\/[\w.-]+$/.test(repo) || /^\.+$/.test(repo.split('/')[1]))
+  if (typeof repo!=='string' || typeof path!=='string' || !/^[\w-]+\/[\w.-]+$/.test(repo) || /^\.+$/.test(repo.split('/')[1]))
     throw Error('Use owner/repository.');
   if (!/^[\w-][\w.-]*(\/[\w-][\w.-]*)*\.(js|mjs|ts|tsx|jsx|py|c|cpp|h|java|go|rs|html|css|md|txt)$/.test(path)
       || path.length > 180 || /(^|\/)(secrets?|credentials?|node_modules|vendor)(\.|\/|$)/i.test(path))
     throw Error('Choose a supported source or documentation path without hidden folders.');
 }
-function checkText(text) {
+export function checkText(text) {
   if (typeof text !== 'string' || !text.trim() || Buffer.byteLength(text)>24000 ||
       /[\x00-\x08\x0b-\x1f\x7f\u202a-\u202e\u2066-\u2069]|-----BEGIN .*PRIVATE KEY|github_pat_|gh[pousr]_|sk-(proj-)?[\w-]{20}/.test(text))
     throw Error('Empty, oversized, binary, or potentially sensitive text. Check the file and prompt.');
@@ -60,7 +60,7 @@ export function client(env, request=fetch) {
     let after;
     if(env.OLLAMA_MODEL) {
       const r=await json('http://127.0.0.1:11434/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({model:env.OLLAMA_MODEL,system:instructions,prompt:input,stream:false})});
+        body:JSON.stringify({model:env.OLLAMA_MODEL,system:instructions,prompt:input,stream:false,options:{temperature:0,num_ctx:8192,num_predict:2048}})});
       if(!r.done || r.done_reason==='length') throw Error('Incomplete model response.');
       after=r.response;
     } else {
@@ -70,6 +70,10 @@ export function client(env, request=fetch) {
         body:JSON.stringify({model:env.OPENAI_MODEL||'gpt-4.1-mini',store:false,instructions,input,max_output_tokens:8000})});
       if(r.status!=='completed') throw Error('Incomplete model response.');
       after=r.output.flatMap(x=>x.content||[]).filter(x=>x.type==='output_text').map(x=>x.text).join('');
+    }
+    if(typeof after==='string'){
+      const block=after.trim().match(/^`{3}[a-zA-Z0-9_+-]*\r?\n([\s\S]*?)\r?\n`{3}$/);
+      if(block) after=block[1]+'\n';
     }
     checkText(after);
     if(after.trimStart().startsWith('```')) throw Error('Response was fenced. Ask for raw file content.');
@@ -92,7 +96,7 @@ export function client(env, request=fetch) {
       const pr=await api(repo+'/pulls',{head,base:branch,title,body:'AI-assisted edit proposed through lamacode. Review the diff and run the project tests before merging.',draft:true});
       return {url:pr.html_url,head};
     } catch {
-      throw Error('Branch '+head+' created. Check GitHub for the pull request before retrying.');
+      return {head,url:'https://github.com/'+repo+'/compare/'+encodeURIComponent(branch)+'...'+head+'?expand=1',manual:true};
     }
   }
   return {snapshot,generate,publish};

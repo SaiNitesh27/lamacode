@@ -17,15 +17,15 @@ try {
     await page.goto('http://127.0.0.1:'+server.address().port);
     await page.getByText('Ollama · GitHub configured').waitFor();
     assert.ok(await page.locator('#publish').isDisabled());
-    await page.click('#view');
-    assert.match(await page.innerText('#diff'),/Number.isFinite/);
-    await page.click('#live');
     await page.fill('#repo','example/demo');
     await page.fill('#path','a.js');
     await page.fill('#task','Change old to new');
     await page.click('#generate');
     await page.locator('.del').waitFor();
     assert.match(await page.innerText('.add'),/new/);
+    await page.click('#view');
+    assert.equal(await page.locator('.del').count(),0);
+    await page.click('#view');
     page.once('dialog',d=>d.dismiss());
     await page.click('#publish');
     assert.equal(count,0);
