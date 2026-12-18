@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lamacode · Code review</title>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/app.js"></script>
+</head>
+<body>
+<header><div><strong><span>⌘</span> lamacode</strong><small>LOCAL WORKSPACE</small></div><div id="provider">Connecting…</div></header>
+<main>
+<section>
+<div class="tabs"><button id="demo" aria-pressed="true">Demo</button><button id="live" aria-pressed="false">GitHub</button></div>
+<h1>Describe your edit</h1>
+<form id="form">
+<label>Repository<input id="repo" required placeholder="owner/repository" autocomplete="off"></label>
+<label>File path<input id="path" required placeholder="src/example.js" autocomplete="off"></label>
+<label>Instruction<textarea id="task" rows="6" maxlength="2000" required placeholder="What should change?"></textarea></label>
+<p id="note"></p>
+<button class="primary" id="generate">Generate preview</button>
+</form>
+</section>
+<article>
+<div class="line"><h2 id="file">Review</h2><code id="count"></code></div>
+<div class="line meta"><span id="base"></span><button id="view">Full file</button></div>
+<div id="diff" tabindex="0" aria-label="Code preview"></div>
+<div class="actions"><p id="status" role="status"></p><a id="link" target="_blank" rel="noopener" hidden>View draft PR ↗</a><button id="publish" disabled>Create draft PR ↗</button></div>
+</article>
+</main>
+<footer>Single-file edits · New branches only · No automatic merges</footer>
+</body></html>
