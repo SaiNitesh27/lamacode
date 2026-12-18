@@ -2,25 +2,37 @@
 
 [![Tests](https://github.com/SaiNitesh27/lamacode/actions/workflows/test.yml/badge.svg)](https://github.com/SaiNitesh27/lamacode/actions/workflows/test.yml)
 
-Describe one code change, review the proposed file in your browser, and publish it as a draft GitHub pull request. The local Node.js server handles credentials and GitHub calls. Choose OpenAI or a model running through Ollama.
+Generate one source file or edit an existing file from a coding instruction. Run directly on GitHub, or use the local browser interface to review an exact diff before publishing.
 
-## Try it without credentials
+[Live generation run](https://github.com/SaiNitesh27/lamacode/actions/runs/50242258964) · [Generated UTF-8 utility and diff](https://github.com/SaiNitesh27/lamacode/pull/1/files)
+
+The first live run generated a JavaScript module, checked its syntax and pushed it to a new branch. The workflow returned a comparison link. A separate GitHub client opened the draft PR.
+
+## Write code on GitHub
+
+1. Open [Actions → Write code](https://github.com/SaiNitesh27/lamacode/actions/workflows/write.yml). You need permission to run workflows. For your own copy, open the same workflow in your repository.
+2. Select **Run workflow** on the default branch. Enter a relative path such as `src/average.js` and an instruction such as “Export a named JavaScript function average(values) that returns null for an empty array and rejects non-finite readings.”
+3. Leave **Commit the generated file** unchecked for a read-only run. Download **proposal** from the completed run within three days. The archive contains the generated text.
+4. To generate and publish in one run, check the box before starting. This authorizes a fresh generation and a new branch. The run summary links to a draft PR or a comparison page if GitHub declines the PR request. Check existing PRs before opening one manually.
+
+The hosted workflow uses Ollama with Qwen2.5-Coder 1.5B on a GitHub runner. No personal API key is needed. This uses Actions capacity and downloads model weights each run. Use short instructions and small files. Inputs and outputs may be visible to others on GitHub. Never enter secrets. The workflow targets the repository it runs in.
+
+The generation job has read-only repository access. A separate job verifies the artifact digest and checks the base commit again before publishing. JavaScript (.js and .mjs) and Python proposals get syntax checks. Other languages receive text checks only. Review and test generated code before merging. A second run may produce different output.
+
+## Review an exact change locally
 
 Install Git and Node.js 22 or newer. No runtime packages are required.
 
 ```sh
 git clone https://github.com/SaiNitesh27/lamacode.git
 cd lamacode
-npm start
 ```
-
-Open [127.0.0.1:4173](http://127.0.0.1:4173). The offline demo shows a fixed JavaScript change. Switch between **Full file** and **Show changes**. Demo mode cannot publish.
 
 ## Connect a repository
 
 1. Use an existing GitHub repository with an initial commit and draft pull request support. Start with a test repository.
 2. Create a [fine-grained GitHub token](https://github.com/settings/personal-access-tokens/new) limited to the intended repository. Grant **Contents** and **Pull requests** read and write access. Use a short expiration.
-3. Stop the demo with Ctrl+C. Create a local file named `.env` in the project root. Fill in the values privately. Never paste credentials into a prompt, commit them, or share the file.
+3. Create a local file named `.env` in the project root. Fill in the values privately. Never paste credentials into a prompt, commit them, or share the file.
 
 ```dotenv
 GH_TOKEN=replace_with_your_token
@@ -37,9 +49,9 @@ Start the configured app in PowerShell, Command Prompt or a Unix shell.
 node --env-file=.env server.js
 ```
 
-Open the local address again and select **GitHub**. The status indicates configured variables only. The first preview checks access.
+Open [the local editor](http://127.0.0.1:4173). The status indicates configured variables only. The first preview checks access.
 
-## First live edit
+## Local edit example
 
 | Field | Example |
 | --- | --- |

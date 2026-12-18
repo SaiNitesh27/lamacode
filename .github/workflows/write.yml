@@ -1,8 +1,5 @@
 name: Write code
 on:
-  push:
-    branches: [main]
-    paths: [.github/first-run.txt]
   workflow_dispatch:
     inputs:
       path:
@@ -19,7 +16,7 @@ on:
         default: false
 permissions: {}
 env:
-  TARGET: ${{ inputs.path || 'tools/utf8Bytes.js' }}
+  TARGET: ${{ inputs.path }}
 jobs:
   generate:
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
@@ -51,7 +48,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           OLLAMA_MODEL: qwen2.5-coder:1.5b
-          INSTRUCTION: ${{ inputs.instruction || 'Write a Node.js ES module exporting a named function utf8Bytes(text) that returns Buffer.byteLength(text, "utf8"). Include a short JSDoc comment. Only this function, no usage examples.' }}
+          INSTRUCTION: ${{ inputs.instruction }}
         run: node action.js generate
       - uses: actions/upload-artifact@v4
         with:
@@ -59,7 +56,7 @@ jobs:
           path: ${{ runner.temp }}/proposal.txt
           retention-days: 3
   publish:
-    if: github.event_name == 'push' || inputs.publish
+    if: inputs.publish
     needs: generate
     runs-on: ubuntu-latest
     timeout-minutes: 4

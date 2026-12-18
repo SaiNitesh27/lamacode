@@ -78,3 +78,16 @@ test('review is single use and client cannot replace approved content',async t=>
   assert.equal(writes[3].base,'main');
   assert.equal((await send('publish',{id:preview.id})).status,400);
 });
+
+test('Ollama responses wrapped in a single code block are unwrapped',async()=>{
+  const backend=client({OLLAMA_MODEL:'fixture'},async()=>Response.json({
+    done:true,response:'```javascript\nexport const answer = 42;\n```'
+  }));
+  assert.equal((await backend.generate({path,before},'set value')).after,'export const answer = 42;\n');
+});
+test('truncated model output cannot be published',async()=>{
+  const backend=client({OLLAMA_MODEL:'fixture'},async()=>Response.json({
+    done:true,done_reason:'length',response:'const partial ='
+  }));
+  await assert.rejects(backend.generate({path,before},'set value'),/Incomplete/);
+});
