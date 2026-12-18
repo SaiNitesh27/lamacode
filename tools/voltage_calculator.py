@@ -13,6 +13,9 @@ def calculate_current():
     try:
         voltage = float(input("Enter voltage (V): "))
         resistance = float(input("Enter resistance (Ω): "))
+        if resistance == 0:
+            print("Resistance cannot be zero when calculating current.")
+            return
         current = voltage / resistance
         print(f"Current: {current:.2f} A")
     except ValueError:
@@ -22,6 +25,9 @@ def calculate_resistance():
     try:
         voltage = float(input("Enter voltage (V): "))
         current = float(input("Enter current (A): "))
+        if current == 0:
+            print("Current cannot be zero when calculating resistance.")
+            return
         resistance = voltage / current
         print(f"Resistance: {resistance:.2f} Ω")
     except ValueError:
